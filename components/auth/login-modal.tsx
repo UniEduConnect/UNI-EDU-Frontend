@@ -14,6 +14,7 @@ import { auth } from "@/firebase"
 import { RecaptchaVerifier, signInWithPhoneNumber, type ConfirmationResult } from "firebase/auth"
 import { closeLoginModal, loginRequest, openRegisterModal, clearError } from "@/store/slices/auth-slice"
 import { Loader2 } from "lucide-react"
+import { AuthService } from "@/services/authService"
 
 export function LoginModal() {
   const dispatch = useAppDispatch()
@@ -42,6 +43,22 @@ export function LoginModal() {
 
     setFirebaseError(null)
     setIsSendingOtp(true)
+
+    try {
+      const result = await AuthService.checkPhoneNumber({ phoneNumber: phone });
+      if (!result.data) {
+        setFirebaseError("Số điện thoại chưa được đăng ký trong hệ thống.")
+        setIsSendingOtp(false)
+        return
+      }
+    } catch (error: any) {
+      console.error(error)
+      setFirebaseError(
+        error.response?.data?.message || "Số điện thoại chưa được đăng ký hoặc có lỗi xảy ra."
+      )
+      setIsSendingOtp(false)
+      return;
+    }
 
     try {
       setupRecaptcha()
